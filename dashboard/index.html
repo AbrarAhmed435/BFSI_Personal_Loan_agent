@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Loan Voice Agent Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --ink: #182230;
+      --muted: #667085;
+      --line: #d0d5dd;
+      --brand: #006b5f;
+      --accent: #9a3412;
+      --good: #027a48;
+      --warn: #b54708;
+      --bad: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      padding: 20px 24px;
+      background: #0f172a;
+      color: #fff;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.2;
+    }
+    header p {
+      margin: 6px 0 0;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .filters, .stats, .content {
+      display: grid;
+      gap: 12px;
+    }
+    .filters {
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      margin-bottom: 14px;
+    }
+    .stats {
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    select, input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 9px 10px;
+      font: inherit;
+      background: #fff;
+    }
+    .metric .value {
+      margin-top: 6px;
+      font-size: 28px;
+      font-weight: 800;
+    }
+    .content {
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr);
+      align-items: start;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+    th {
+      background: #e7f5f2;
+      position: sticky;
+      top: 0;
+    }
+    tr {
+      cursor: pointer;
+    }
+    tr:hover td {
+      background: #f8fafc;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .picked { background: var(--good); }
+    .queued, .started, .in_progress { background: var(--brand); }
+    .not-picked { background: var(--bad); }
+    .busy { background: var(--warn); }
+    .transcript {
+      margin-top: 10px;
+      max-height: 360px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fcfcfd;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .line {
+      margin-bottom: 10px;
+    }
+    .speaker {
+      font-weight: 800;
+      color: var(--brand);
+    }
+    audio {
+      width: 100%;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) {
+      .filters, .stats, .content {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Personal Loan Voice Agent Dashboard</h1>
+    <p>Call status, masked transcript, qualification outcome, confidence, duration, and audio replay evidence.</p>
+  </header>
+  <main>
+    <section class="filters">
+      <div class="card">
+        <label for="statusFilter">Status</label>
+        <select id="statusFilter">
+          <option value="">All</option>
+          <option value="picked">Picked</option>
+          <option value="queued">Queued</option>
+          <option value="started">Started</option>
+          <option value="in_progress">In progress</option>
+          <option value="not-picked">Not picked</option>
+          <option value="busy">Busy</option>
+        </select>
+      </div>
+      <div class="card">
+        <label for="outcomeFilter">Outcome</label>
+        <select id="outcomeFilter">
+          <option value="">All</option>
+          <option value="qualified">Qualified</option>
+          <option value="warm_incomplete">Warm incomplete</option>
+          <option value="not_interested">Not interested</option>
+          <option value="callback">Callback</option>
+        </select>
+      </div>
+      <div class="card">
+        <label for="searchBox">Search</label>
+        <input id="searchBox" placeholder="Name or phone">
+      </div>
+      <div class="card">
+        <label>Product</label>
+        <input value="Personal Loan" disabled>
+      </div>
+      <div class="card">
+        <label for="refreshData">Vapi Data</label>
+        <button id="refreshData" type="button">Refresh Transcripts</button>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="card metric"><label>Total calls</label><div class="value" id="totalCalls">0</div></div>
+      <div class="card metric"><label>Success rate</label><div class="value" id="successRate">0%</div></div>
+      <div class="card metric"><label>Avg handling time</label><div class="value" id="avgDuration">0s</div></div>
+      <div class="card metric"><label>Avg confidence</label><div class="value" id="avgConfidence">0</div></div>
+    </section>
+
+    <section class="content">
+      <div class="card">
+        <h2>Calls</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Timestamp</th>
+                <th>Status</th>
+                <th>Duration</th>
+                <th>Outcome</th>
+                <th>Confidence</th>
+              </tr>
+            </thead>
+            <tbody id="callRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <aside class="card">
+        <h2>Selected Call</h2>
+        <div id="callMeta">Select a call to view details.</div>
+        <audio id="audioPlayer" controls></audio>
+        <div class="transcript" id="transcript"></div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const sampleCalls = [
+      {
+        product: "Personal Loan",
+        timestamp: "2026-04-30 10:12",
+        status: "picked",
+        customer: "Rohan Mehta",
+        phone: "+91 98XXXXXX10",
+        duration: 218,
+        outcome: "qualified",
+        confidence: 0.91,
+        audio: "../recordings/successful_qualification.mp3",
+        transcript: [
+          ["Agent", "Hello, this is Asha calling about your recent interest in a personal loan."],
+          ["Customer", "Yes, I need around five lakhs for home renovation."],
+          ["Agent", "Got it. Are you salaried, self-employed, or running a business?"],
+          ["Customer", "I am salaried and earn around seventy five thousand monthly."],
+          ["Agent", "Thanks. I will arrange a specialist callback. Please do not share OTP, PIN, CVV, full PAN, or Aadhaar details on calls."]
+        ]
+      },
+      {
+        product: "Personal Loan",
+        timestamp: "2026-04-30 11:03",
+        status: "busy",
+        customer: "Neha Sharma",
+        phone: "+91 90XXXXXX01",
+        duration: 42,
+        outcome: "callback",
+        confidence: 0.86,
+        audio: "../recordings/objection_callback.mp3",
+        transcript: [
+          ["Agent", "Is this a good time for a quick two-minute call?"],
+          ["Customer", "I am busy, call me tomorrow."],
+          ["Agent", "Sure, I will arrange a callback tomorrow."]
+        ]
+      },
+      {
+        product: "Personal Loan",
+        timestamp: "2026-04-30 12:24",
+        status: "picked",
+        customer: "Amit Verma",
+        phone: "+91 87XXXXXX55",
+        duration: 96,
+        outcome: "not_interested",
+        confidence: 0.89,
+        audio: "../recordings/failure_path.mp3",
+        transcript: [
+          ["Agent", "You had shown interest in a personal loan. Is this still relevant?"],
+          ["Customer", "No, I do not need a loan now."],
+          ["Agent", "No problem. I will mark this as not interested. Thank you for your time."]
+        ]
+      },
+      {
+        product: "Personal Loan",
+        timestamp: "2026-04-30 13:40",
+        status: "not-picked",
+        customer: "Sara Khan",
+        phone: "+91 99XXXXXX77",
+        duration: 0,
+        outcome: "no_answer",
+        confidence: 0,
+        audio: "",
+        transcript: []
+      }
+    ];
+
+    const statusFilter = document.getElementById("statusFilter");
+    const outcomeFilter = document.getElementById("outcomeFilter");
+    const searchBox = document.getElementById("searchBox");
+    const refreshData = document.getElementById("refreshData");
+    const callRows = document.getElementById("callRows");
+    const transcript = document.getElementById("transcript");
+    const callMeta = document.getElementById("callMeta");
+    const audioPlayer = document.getElementById("audioPlayer");
+
+    let calls = sampleCalls;
+
+    async function loadCalls() {
+      try {
+        const response = await fetch("/api/calls");
+        if (!response.ok) return;
+        const data = await response.json();
+        if (Array.isArray(data) && data.length) {
+          calls = data.map(call => ({
+            product: call.product || "Personal Loan",
+            timestamp: call.timestamp || call.updated_at || "",
+            status: call.status || "picked",
+            customer: call.customer || "",
+            phone: call.phone_masked || call.phone || "",
+            duration: Math.round(call.duration || 0),
+            outcome: call.outcome || "",
+            confidence: call.confidence || 0,
+            audio: call.recording_url || "",
+            transcript: call.transcript
+              ? String(call.transcript).split("\n").filter(Boolean).map(line => ["Call", line])
+              : []
+          }));
+        }
+      } catch (_) {
+        calls = sampleCalls;
+      }
+    }
+
+    function filteredCalls() {
+      const status = statusFilter.value;
+      const outcome = outcomeFilter.value;
+      const search = searchBox.value.trim().toLowerCase();
+      return calls.filter(call => {
+        const matchesStatus = !status || call.status === status;
+        const matchesOutcome = !outcome || call.outcome === outcome;
+        const matchesSearch = !search || call.customer.toLowerCase().includes(search) || call.phone.toLowerCase().includes(search);
+        return matchesStatus && matchesOutcome && matchesSearch;
+      });
+    }
+
+    function formatDuration(seconds) {
+      if (!seconds) return "0s";
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return m ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    function renderStats(rows) {
+      document.getElementById("totalCalls").textContent = rows.length;
+      const picked = rows.filter(call => call.status === "picked").length;
+      const qualified = rows.filter(call => call.outcome === "qualified").length;
+      document.getElementById("successRate").textContent = picked ? `${Math.round((qualified / picked) * 100)}%` : "0%";
+      const withDuration = rows.filter(call => call.duration > 0);
+      const avgDuration = withDuration.length ? Math.round(withDuration.reduce((sum, call) => sum + call.duration, 0) / withDuration.length) : 0;
+      document.getElementById("avgDuration").textContent = formatDuration(avgDuration);
+      const withConfidence = rows.filter(call => call.confidence > 0);
+      const avgConfidence = withConfidence.length ? (withConfidence.reduce((sum, call) => sum + call.confidence, 0) / withConfidence.length).toFixed(2) : "0";
+      document.getElementById("avgConfidence").textContent = avgConfidence;
+    }
+
+    function selectCall(call) {
+      callMeta.innerHTML = `<strong>${call.customer}</strong><br>${call.phone}<br>${call.timestamp}<br>Outcome: ${call.outcome}`;
+      audioPlayer.src = call.audio || "";
+      transcript.innerHTML = call.transcript.length
+        ? call.transcript.map(([speaker, text]) => `<div class="line"><span class="speaker">${speaker}:</span> ${text}</div>`).join("")
+        : "No transcript available.";
+    }
+
+    function renderTable() {
+      const rows = filteredCalls();
+      renderStats(rows);
+      callRows.innerHTML = "";
+      rows.forEach(call => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${call.product}</td>
+          <td>${call.timestamp}</td>
+          <td><span class="badge ${call.status}">${call.status}</span></td>
+          <td>${formatDuration(call.duration)}</td>
+          <td>${call.outcome}</td>
+          <td>${call.confidence || ""}</td>
+        `;
+        tr.addEventListener("click", () => selectCall(call));
+        callRows.appendChild(tr);
+      });
+      if (rows[0]) selectCall(rows[0]);
+    }
+
+    [statusFilter, outcomeFilter, searchBox].forEach(el => el.addEventListener("input", renderTable));
+    refreshData.addEventListener("click", async () => {
+      refreshData.disabled = true;
+      refreshData.textContent = "Refreshing...";
+      try {
+        await fetch("/api/calls/refresh", { method: "POST" });
+        await loadCalls();
+        renderTable();
+      } finally {
+        refreshData.disabled = false;
+        refreshData.textContent = "Refresh Transcripts";
+      }
+    });
+    loadCalls().then(renderTable);
+  </script>
+</body>
+</html>

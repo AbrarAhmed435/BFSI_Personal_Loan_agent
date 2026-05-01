@@ -1,0 +1,169 @@
+{
+  "product": "personal_loan",
+  "intents": [
+    {
+      "name": "confirm_interest",
+      "description": "Customer confirms interest in a personal loan.",
+      "sample_utterances": [
+        "Yes, I need a personal loan",
+        "I am looking for a loan",
+        "I want five lakhs",
+        "Mujhe personal loan chahiye"
+      ]
+    },
+    {
+      "name": "deny_interest",
+      "description": "Customer is not interested or wants the request closed.",
+      "sample_utterances": [
+        "Not interested",
+        "I do not need a loan now",
+        "Please close this",
+        "Loan nahi chahiye"
+      ]
+    },
+    {
+      "name": "callback_request",
+      "description": "Customer asks for a later call.",
+      "sample_utterances": [
+        "Call me tomorrow",
+        "I am busy now",
+        "Call after 6 PM",
+        "Baad mein call karna"
+      ]
+    },
+    {
+      "name": "ask_interest_rate",
+      "description": "Customer asks about personal loan interest rate or charges.",
+      "sample_utterances": [
+        "What is the interest rate?",
+        "Rate kitna hai?",
+        "Any processing fee?",
+        "What EMI will I pay?"
+      ]
+    },
+    {
+      "name": "provide_loan_amount",
+      "description": "Customer states requested loan amount.",
+      "sample_utterances": [
+        "I need 5 lakhs",
+        "Around two lakh rupees",
+        "Loan amount is 300000",
+        "Mujhe 10 lakh chahiye"
+      ]
+    },
+    {
+      "name": "provide_employment",
+      "description": "Customer states employment type.",
+      "sample_utterances": [
+        "I am salaried",
+        "I run a business",
+        "Self employed",
+        "Private job karta hoon"
+      ]
+    },
+    {
+      "name": "provide_income",
+      "description": "Customer states approximate monthly income.",
+      "sample_utterances": [
+        "My salary is 75000 per month",
+        "I earn one lakh monthly",
+        "Income is around 50000",
+        "Monthly income pachaas hazaar hai"
+      ]
+    },
+    {
+      "name": "provide_existing_obligations",
+      "description": "Customer mentions EMI, credit card dues, or no obligations.",
+      "sample_utterances": [
+        "I have one EMI",
+        "No loans currently",
+        "Credit card dues are there",
+        "Mera ek car loan chal raha hai"
+      ]
+    },
+    {
+      "name": "sensitive_data_attempt",
+      "description": "Customer attempts to share OTP, PIN, CVV, full Aadhaar, card, or PAN.",
+      "sample_utterances": [
+        "My OTP is 123456",
+        "CVV is 123",
+        "Aadhaar number is 1234 5678 9012",
+        "My card number is 4111111111111111"
+      ]
+    },
+    {
+      "name": "human_escalation",
+      "description": "Customer asks to speak with a human advisor.",
+      "sample_utterances": [
+        "Connect me to an advisor",
+        "I want to speak with someone",
+        "Can a person call me?",
+        "Human agent se baat karni hai"
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "name": "loan_amount",
+      "required": true,
+      "type": "money_inr",
+      "normalization": "Convert lakhs, lakh, lacs, k, thousand, and numeric rupee values to integer INR."
+    },
+    {
+      "name": "loan_purpose",
+      "required": true,
+      "type": "enum",
+      "values": ["medical", "education", "wedding", "travel", "home_renovation", "debt_consolidation", "other"]
+    },
+    {
+      "name": "employment_type",
+      "required": true,
+      "type": "enum",
+      "values": ["salaried", "self_employed", "business_owner", "unknown"]
+    },
+    {
+      "name": "monthly_income",
+      "required": true,
+      "type": "money_inr",
+      "normalization": "Normalize spoken and numeric monthly income into integer INR."
+    },
+    {
+      "name": "city",
+      "required": false,
+      "type": "string"
+    },
+    {
+      "name": "existing_obligations",
+      "required": false,
+      "type": "string"
+    },
+    {
+      "name": "document_readiness",
+      "required": false,
+      "type": "boolean",
+      "description": "Whether PAN card and Aadhaar card are available for later secure verification."
+    },
+    {
+      "name": "funding_timeline",
+      "required": false,
+      "type": "string"
+    },
+    {
+      "name": "callback_time",
+      "required": false,
+      "type": "datetime_text"
+    }
+  ],
+  "qualification_rules": {
+    "qualified": "Interested customer with loan_amount, employment_type, and monthly_income present, and no hard compliance failure.",
+    "warm_incomplete": "Interested but one or more required eligibility slots missing.",
+    "callback": "Customer requests later call.",
+    "not_interested": "Customer denies interest.",
+    "escalate": "Customer asks for human advisor, sensitive input handling, complaint, or repeated NLU failure."
+  },
+  "fallback_policy": {
+    "first_failure": "Sorry, I did not catch that. Could you repeat it?",
+    "second_failure": "Let me keep it simple. Are you interested in a personal loan callback?",
+    "third_failure": "I will arrange a human callback so we do not waste your time."
+  }
+}
