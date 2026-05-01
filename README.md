@@ -49,7 +49,7 @@ Trigger Call → Vapi → User Phone
 ### 1. Clone repo
 
 ```bash
-git clone <your-repo-url>
+git clone git@github.com:AbrarAhmed435/BFSI_Personal_Loan_agent.git
 cd BFSI_Personal_Loan_Agent
 ```
 
