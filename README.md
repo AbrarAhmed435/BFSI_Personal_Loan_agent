@@ -1,97 +1,197 @@
-# BFSI Personal Loan Voice Agent
+# 📞 BFSI Personal Loan Voice Agent
 
-Production-style demo package for an outbound BFSI voice agent that qualifies Personal Loan leads only.
+A simple AI-powered voice calling system for **Personal Loan qualification** using **Vapi + Twilio + Flask + custom NLU**.
 
-## Scope
+---
 
-This repository narrows the provided BFSI problem statement to one product:
+## 🚀 Overview
 
-- Product: Personal Loan
-- Required language: English
-- Optional utterances: Hindi / English-Hindi code mix, marked in the script
-- Sensitive data: never collect or store full Aadhaar, PAN, card number, CVV, PIN, or OTP
+This project simulates an **AI calling agent** that:
 
-## Run Locally
+* 📞 Calls users via phone
+* 🧠 Conducts a conversation (via Vapi LLM)
+* 📝 Captures transcript & summary
+* 🔍 Extracts intent + financial details (income, loan amount, etc.)
+* 💾 Stores structured call data for analysis
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python3 -m unittest discover -s tests
-python3 src/personal_loan_nlu.py --text "I need a personal loan of 5 lakhs for home renovation"
-```
+---
 
-## Configure Vapi Calling
+## 🧱 Tech Stack
 
-Copy `.env.example` to `.env` and fill:
+* **Backend:** Flask (Python)
+* **Voice AI:** Vapi
+* **Telephony:** Twilio (via Vapi)
+* **NLU:** Custom rule-based engine (intent + slot extraction)
+* **Tunneling:** ngrok (for webhook exposure)
 
-```bash
-cp .env.example .env
-```
+---
 
-Required values:
-
-- `VAPI_API_KEY`: Vapi private API key
-- `VAPI_ASSISTANT_ID`: Vapi assistant ID for the Personal Loan agent
-- `VAPI_PHONE_NUMBER_ID`: Vapi phone number ID for your Twilio-backed number
-- `VAPI_VOICE_PROVIDER`: voice provider for overrides, for example `11labs` for ElevenLabs-style cloned voice IDs
-- `VAPI_VOICE_ID`: Vapi Voice Library ID for your cloned voice
-- `PUBLIC_BASE_URL`: public URL for this app when receiving webhooks, for example an ngrok URL
-
-In Vapi, the Twilio number should be connected/imported so Vapi gives you a `phoneNumberId`. The outbound call payload uses that ID.
-
-## Start The Local API
-
-```bash
-python3 -m src.app
-```
-
-Dashboard:
+## 🔁 System Flow
 
 ```text
-http://localhost:8000
+Trigger Call → Vapi → User Phone
+                ↓
+           Conversation
+                ↓
+          Call ends
+                ↓
+         Webhook (Flask)
+                ↓
+      NLU (intent + slots)
+                ↓
+         Stored in JSON
 ```
 
-Trigger a call:
+---
+
+## ⚙️ Setup
+
+### 1. Clone repo
 
 ```bash
-python3 -m src.vapi_client --name "Rohan Mehta" --phone "+919800000010" --loan-amount "5 lakhs" --city "Delhi"
+git clone <your-repo-url>
+cd BFSI_Personal_Loan_Agent
 ```
 
-Or by API:
+---
+
+### 2. Create virtual environment
+
+```bash
+python -m venv venv
+source venv/bin/activate
+```
+
+---
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+### 4. Create `.env` file
+
+```text
+VAPI_API_KEY=your_api_key
+VAPI_ASSISTANT_ID=your_assistant_id
+VAPI_PHONE_NUMBER_ID=your_phone_number_id
+PUBLIC_BASE_URL=https://your-ngrok-url
+```
+
+---
+
+### 5. Start backend
+
+```bash
+python src/app.py
+```
+
+---
+
+### 6. Start ngrok
+
+```bash
+ngrok http 8000
+```
+
+Copy the HTTPS URL and update:
+
+```text
+PUBLIC_BASE_URL=https://xxxx.ngrok-free.app
+```
+
+---
+
+## 📞 How to Trigger a Call
+
+### Option 1: CLI
+
+```bash
+python src/vapi_client.py --name Abrar --phone +91XXXXXXXXXX
+```
+
+---
+
+### Option 2: API (recommended)
 
 ```bash
 curl -X POST http://localhost:8000/api/calls \
   -H "Content-Type: application/json" \
-  -d '{"name":"Rohan Mehta","phone_number":"+919800000010","loan_amount":"5 lakhs","city":"Delhi"}'
+  -d '{
+        "name": "Abrar",
+        "phone_number": "+91XXXXXXXXXX",
+        "loan_amount": "3 lakh",
+        "city": "Delhi"
+      }'
 ```
 
-## Repository Map
+---
 
-- `docs/personal_loan_script.md`: full voice script with pause points
-- `docs/vapi_system_prompt.md`: Vapi system prompt used during live calls
-- `data/intents_slots.json`: intent taxonomy, slots, sample utterances, and normalization rules
-- `src/personal_loan_nlu.py`: simple deterministic NLU mapper for tests and demo evidence
-- `src/vapi_client.py`: outbound Vapi call client using your Twilio-backed `VAPI_PHONE_NUMBER_ID`
-- `src/app.py`: Flask API, Vapi webhook receiver, and dashboard server
-- `tests/test_personal_loan_nlu.py`: automated test harness with 10 scenarios
-- `dashboard/index.html`: stakeholder dashboard with filters, analytics, transcript, and masked audio replay controls
-- `evaluation/evaluation_report.md`: evaluation template and keyword checks
-- `docs/compliance_privacy.md`: masking, retention, consent, and secure-input handling
-- `docs/platform_config.md`: ASR, TTS, NLU, and orchestration configuration notes
-- `recordings/README.md`: where to place masked demo recordings
+## 📥 Webhook Endpoint
 
-## Demo Evidence Checklist
+```text
+POST /api/vapi/webhook
+```
 
-- Source code and run instructions: this README
-- Voice consent: add completed consent note in `docs/compliance_privacy.md`
-- Personal Loan script: `docs/personal_loan_script.md`
-- Intent and slot mapping: `data/intents_slots.json`
-- Dashboard: `dashboard/index.html`
-- Test harness: `tests/test_personal_loan_nlu.py`
-- Demo recordings: add three masked recordings under `recordings/`
-- Evaluation report: `evaluation/evaluation_report.md`
+Used by Vapi to send:
 
-## Notes
+* Transcript
+* Call summary
+* Call status
 
-Use fictitious customer data in all demos. Mask identifiers in transcripts and recordings.
+---
+
+## 🧠 NLU Features
+
+* Intent detection:
+
+  * confirm_interest
+  * deny_interest
+  * callback_request
+* Slot extraction:
+
+  * monthly_income
+  * loan_amount
+  * employment_type
+* Compliance:
+
+  * detects OTP / PIN / sensitive data
+
+---
+
+## 📂 Project Structure
+
+```text
+src/
+  app.py               # Flask backend
+  vapi_client.py      # Call trigger logic
+  personal_loan_nlu.py# Intent + slot extraction
+  call_store.py       # Storage (JSON)
+  config.py           # Env loader
+```
+
+---
+
+## ⚠️ Notes
+
+* Do NOT commit `.env` or `data/` files
+* Use ngrok for webhook during development
+* This is a demo system (not production-ready yet)
+
+---
+
+## ✨ Future Improvements
+
+* Real-time slot tracking during call
+* LLM-based extraction
+* Decision engine (loan eligibility)
+* Better voice cloning
+
+---
+
+## 👨‍💻 Author
+
+Abrar Ahmed
